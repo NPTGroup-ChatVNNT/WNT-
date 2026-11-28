@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">WNT | Soạn Thảo Word</string>
+    <string name="app_full_title">WNT | Trình Chỉnh sửa, Xem &amp; Soạn Thảo Word.</string>
+    <string name="app_tagline">Soạn thảo chuẩn Word • Trợ lý NPTAi • Đồng bộ thời gian thực</string>
+    <string name="sign_in_with_google">Đăng nhập với Google</string>
+    <string name="sign_out">Đăng xuất</string>
+    <string name="new_document">Tài liệu mới</string>
+    <string name="untitled_document">Tài liệu chưa có tiêu đề</string>
+    <string name="search_documents_hint">Tìm kiếm tài liệu, nội dung...</string>
+    <string name="sync_status_synced">Đã đồng bộ đám mây</string>
+    <string name="sync_status_syncing">Đang đồng bộ...</string>
+    <string name="sync_status_error">Lỗi đồng bộ</string>
+    <string name="empty_documents_title">Chưa có tài liệu nào</string>
+    <string name="empty_documents_subtitle">Tạo tài liệu mới, dùng trợ lý NPTAi hoặc chọn mẫu Word để bắt đầu soạn thảo và đồng bộ ngay.</string>
+    <string name="error_generic">Đã xảy ra lỗi. Vui lòng thử lại.</string>
+</resources>

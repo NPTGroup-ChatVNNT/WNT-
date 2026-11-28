@@ -1,0 +1,6 @@
+{
+  "name": "WNT | Soạn Thảo Word",
+  "description": "WNT | Trình Chỉnh sửa, Xem & Soạn Thảo Word. Tích hợp trí tuệ nhân tạo NPTAi hỗ trợ soạn thảo nhanh, tìm và sửa lỗi chính tả, xuất PDF và đồng bộ đám mây thời gian thực.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "Document": {
+      "title": "Document",
+      "description": "A rich-text Word-style cloud document with block-based content, page layout settings, and real-time sync metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Document title (1 to 200 characters)."
+        },
+        "folder": {
+          "type": "string",
+          "description": "Workspace folder name (1 to 60 characters)."
+        },
+        "starred": {
+          "type": "boolean",
+          "description": "Whether the document is starred for quick access."
+        },
+        "trashed": {
+          "type": "boolean",
+          "description": "Whether the document is in the trash."
+        },
+        "blocks": {
+          "type": "array",
+          "description": "Ordered list of rich document block maps (paragraphs, tables, images, dividers, page breaks)."
+        },
+        "plainTextPreview": {
+          "type": "string",
+          "description": "Plain-text snippet preview (up to 500 characters)."
+        },
+        "wordCount": {
+          "type": "integer",
+          "description": "Total word count in the document."
+        },
+        "pageSize": {
+          "type": "string",
+          "enum": ["A4", "LETTER"],
+          "description": "Paper size setting."
+        },
+        "margins": {
+          "type": "string",
+          "enum": ["NORMAL", "NARROW", "WIDE"],
+          "description": "Page margin preset."
+        },
+        "orientation": {
+          "type": "string",
+          "enum": ["PORTRAIT", "LANDSCAPE"],
+          "description": "Page orientation."
+        },
+        "pageColor": {
+          "type": "string",
+          "enum": ["WHITE", "CREAM", "SLATE", "DARK"],
+          "description": "Paper background tint."
+        },
+        "headerText": {
+          "type": "string",
+          "description": "Document header text."
+        },
+        "footerText": {
+          "type": "string",
+          "description": "Document footer text."
+        },
+        "showPageNumbers": {
+          "type": "boolean",
+          "description": "Whether page numbers are rendered in the footer."
+        },
+        "showRuler": {
+          "type": "boolean",
+          "description": "Whether the formatting ruler is visible in the editor."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "folder",
+        "starred",
+        "trashed",
+        "blocks",
+        "plainTextPreview",
+        "wordCount",
+        "pageSize",
+        "margins",
+        "orientation",
+        "pageColor",
+        "headerText",
+        "footerText",
+        "showPageNumbers",
+        "showRuler",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DocumentComment": {
+      "title": "DocumentComment",
+      "description": "Review comment attached to a document.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Display name of the comment author."
+        },
+        "content": {
+          "type": "string",
+          "description": "Comment body text (1 to 1000 characters)."
+        },
+        "resolved": {
+          "type": "boolean",
+          "description": "Whether the review comment has been resolved."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "authorName",
+        "content",
+        "resolved",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DocumentRevision": {
+      "title": "DocumentRevision",
+      "description": "Immutable version history snapshot of a document.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "label": {
+          "type": "string",
+          "description": "Version snapshot label."
+        },
+        "wordCount": {
+          "type": "integer",
+          "description": "Word count at the time of snapshot."
+        },
+        "blocks": {
+          "type": "array",
+          "description": "Snapshot of document block maps."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Snapshot creation server timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "label",
+        "wordCount",
+        "blocks",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/documents/{docId}": {
+      "schema": {
+        "$ref": "#/entities/Document"
+      },
+      "description": "User-owned cloud Word documents synced in real time."
+    },
+    "/users/{userId}/documents/{docId}/comments/{commentId}": {
+      "schema": {
+        "$ref": "#/entities/DocumentComment"
+      },
+      "description": "Review comments belonging to a user's document."
+    },
+    "/users/{userId}/documents/{docId}/revisions/{revisionId}": {
+      "schema": {
+        "$ref": "#/entities/DocumentRevision"
+      },
+      "description": "Immutable version history snapshots for a user's document."
+    }
+  }
+}

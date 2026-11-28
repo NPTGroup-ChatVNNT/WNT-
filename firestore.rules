@@ -1,0 +1,160 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDocument(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.folder is string && data.folder.size() >= 1 && data.folder.size() <= 60 &&
+             data.starred is bool &&
+             data.trashed is bool &&
+             data.blocks is list && data.blocks.size() <= 500 &&
+             (data.blocks.size() == 0 || data.blocks[0] is map) &&
+             data.plainTextPreview is string && data.plainTextPreview.size() <= 500 &&
+             data.wordCount is int && data.wordCount >= 0 && data.wordCount <= 500000 &&
+             data.pageSize is string && data.pageSize in ['A4', 'LETTER'] &&
+             data.margins is string && data.margins in ['NORMAL', 'NARROW', 'WIDE'] &&
+             data.orientation is string && data.orientation in ['PORTRAIT', 'LANDSCAPE'] &&
+             data.pageColor is string && data.pageColor in ['WHITE', 'CREAM', 'SLATE', 'DARK'] &&
+             data.headerText is string && data.headerText.size() <= 200 &&
+             data.footerText is string && data.footerText.size() <= 200 &&
+             data.showPageNumbers is bool &&
+             data.showRuler is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isContentEditAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'title', 'blocks', 'plainTextPreview', 'wordCount', 'updatedAt'
+      ]);
+    }
+
+    function isLayoutEditAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'pageSize', 'margins', 'orientation', 'pageColor',
+        'headerText', 'footerText', 'showPageNumbers', 'showRuler', 'updatedAt'
+      ]);
+    }
+
+    function isOrganizeAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'title', 'folder', 'starred', 'trashed', 'updatedAt'
+      ]);
+    }
+
+    function isValidComment(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 1000 &&
+             data.resolved is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRevision(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 120 &&
+             data.wordCount is int && data.wordCount >= 0 && data.wordCount <= 500000 &&
+             data.blocks is list && data.blocks.size() <= 500 &&
+             (data.blocks.size() == 0 || data.blocks[0] is map) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId}/documents/{docId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(docId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'folder', 'starred', 'trashed',
+                         'blocks', 'plainTextPreview', 'wordCount',
+                         'pageSize', 'margins', 'orientation', 'pageColor',
+                         'headerText', 'footerText', 'showPageNumbers', 'showRuler',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'folder', 'starred', 'trashed',
+                         'blocks', 'plainTextPreview', 'wordCount',
+                         'pageSize', 'margins', 'orientation', 'pageColor',
+                         'headerText', 'footerText', 'showPageNumbers', 'showRuler',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidDocument(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       isValidDocument(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isContentEditAction() || isLayoutEditAction() || isOrganizeAction());
+
+      allow delete: if isOwner(userId) && isValidId(docId);
+
+      match /comments/{commentId} {
+        allow list: if isOwner(userId) && isValidId(docId);
+        allow get: if isOwner(userId) && isValidId(docId) && isValidId(commentId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(docId) &&
+                         isValidId(commentId) &&
+                         isValidComment(incoming(), userId) &&
+                         incoming().keys().hasAll(['userId', 'authorName', 'content', 'resolved', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'authorName', 'content', 'resolved', 'createdAt', 'updatedAt']) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/documents/$(docId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(docId) &&
+                         isValidId(commentId) &&
+                         isValidComment(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['content', 'resolved', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(docId) && isValidId(commentId);
+      }
+
+      match /revisions/{revisionId} {
+        allow list: if isOwner(userId) && isValidId(docId);
+        allow get: if isOwner(userId) && isValidId(docId) && isValidId(revisionId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(docId) &&
+                         isValidId(revisionId) &&
+                         isValidRevision(incoming(), userId) &&
+                         incoming().keys().hasAll(['userId', 'label', 'wordCount', 'blocks', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'label', 'wordCount', 'blocks', 'createdAt']) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/documents/$(docId));
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(docId) && isValidId(revisionId);
+      }
+    }
+  }
+}
